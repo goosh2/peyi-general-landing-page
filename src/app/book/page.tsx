@@ -7,7 +7,7 @@ import { Search, Map, Hammer } from "lucide-react";
 export const metadata: Metadata = {
     title: "Book an AI Audit | Peyi Solutions",
     description:
-        "Request a free AI audit with Peyi Solutions. We'll email you a single-use link to confirm and book your session.",
+        "Request a free AI audit with Peyi Solutions. Submit the form and get instant access to the booking calendar.",
 };
 
 export default function BookPage() {
@@ -23,8 +23,10 @@ export default function BookPage() {
                                 Book an <span className="gradient-text">AI Audit</span>
                             </h1>
                             <p className="text-muted-foreground leading-relaxed">
-                                Tell us a little about your business. We&apos;ll email you a
-                                single-use link to confirm and unlock your booking page.
+                                One step: tell us a little about your business, submit, and
+                                you&apos;ll get instant access to the booking calendar — no
+                                confirmation email to wait for. This form is how to reach us —
+                                there&apos;s no public email or phone number.
                             </p>
                         </div>
 

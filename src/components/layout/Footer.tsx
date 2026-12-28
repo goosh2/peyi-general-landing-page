@@ -12,7 +12,8 @@ const columns = [
             { href: "/ai-customer-service-small-business", label: "AI Customer Service" },
             { href: "/voice-ai-agent", label: "Voice AI Receptionist" },
             { href: "/ai-marketing-automation-small-business", label: "Marketing Automation" },
-            { href: "/ai-operations-automation", label: "Operations Automation" }
+            { href: "/ai-operations-automation", label: "Operations Automation" },
+            { href: "/agent-ready-audit", label: "Agent-Ready Audit" }
         ]
     },
     {
@@ -32,7 +33,7 @@ const columns = [
             { href: "/#how-it-works", label: "How it works" },
             { href: "/#why-us", label: "Why Peyi Solutions" },
             { href: "/ai-readiness-quiz", label: "AI Readiness Quiz" },
-            { href: "/book", label: "Book AI Audit" },
+            { href: "/book", label: "Contact / Book an AI Audit" },
             { href: "/privacy", label: "Privacy Policy" },
             { href: "/terms", label: "Terms of Service" }
         ]
@@ -111,8 +112,10 @@ export function Footer({ hideCta = false }: { hideCta?: boolean }) {
                             <span className="font-bold text-xl tracking-[-0.02em] text-[#FBF3E6]">Peyi Solutions</span>
                         </Link>
                         <p className="text-[#F3E9DA]/65 leading-relaxed mb-6">
-                            An AI implementation partner for small businesses and real estate professionals. We
-                            help you choose the right tools, automate the busywork, and train your team.
+                            An AI implementation partner for small businesses and real estate professionals,
+                            based in Miami-Dade and Broward and serving clients nationwide. We help you choose
+                            the right tools, automate the busywork,
+                            and train your team. Contact is by form — book an AI audit to reach us.
                         </p>
                         <div className="flex gap-2">
                             {socials.map(({ href, label, icon: Icon }) => (

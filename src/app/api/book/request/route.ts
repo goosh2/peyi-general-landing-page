@@ -1,28 +1,44 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
-    generateToken,
-    hashToken,
     hashIp,
     isDisposableEmail,
+    looksLikeLinkSpam,
+    verifyTurnstile,
+    signTicket,
     countRecentByEmail,
     countRecentByIpHash,
-    getDedupeStatus,
+    countRecentUnlocksByIpHash,
     createBookingRequest,
-    TOKEN_TTL_MS,
     MIN_FORM_FILL_MS,
     MAX_PER_EMAIL_24H,
     MAX_PER_IP_24H,
+    MAX_UNLOCKS_PER_IP_24H,
 } from "@/lib/booking";
-import { sendConfirmationEmail } from "@/lib/email";
+import { sendBookingNotification, sendBookingReceivedCopy } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Generic response so an attacker can't enumerate registered emails. */
+/**
+ * One-session booking (AX): a valid submission returns the signed-ticket
+ * unlock URL immediately — no emailed confirmation link gates completion,
+ * so a customer's AI agent can finish booking in the session it started.
+ *
+ * The email gate is replaced by layered anti-spam, all server-side:
+ * Turnstile (managed/invisible, env-gated), per-email + per-IP rate limits,
+ * a lower cap on successful unlocks per IP, minimum fill time,
+ * disposable-domain block, and link-spam content heuristics. Silent
+ * rejections return a generic success WITHOUT an unlock URL so attackers
+ * get no enumeration signal. Notification/copy emails are informational
+ * only and never gate the unlock.
+ *
+ * Backward compatible: /api/book/confirm still redeems tokens from any
+ * previously emailed single-use links.
+ */
 const GENERIC_SUCCESS = {
     ok: true,
-    message: "If everything checks out, we've sent a confirmation link. Check your inbox.",
+    message: "Thanks — your request was received.",
 };
 
 const bodySchema = z.object({
@@ -30,10 +46,13 @@ const bodySchema = z.object({
     email: z.string().trim().toLowerCase().email().max(200),
     business: z.string().trim().max(200).optional().default(""),
     need: z.string().trim().min(1).max(2000),
-    // Honeypot: must be empty. Bots tend to fill every field.
+    // Legacy honeypot field, kept empty by the form for API compatibility.
+    // No visible trap field is rendered (it flags legitimate agents).
     website: z.string().max(0).optional().default(""),
     // Millisecond epoch captured when the form rendered.
     renderTimestamp: z.number().int().nonnegative(),
+    // Cloudflare Turnstile token; required only when keys are configured.
+    turnstileToken: z.string().max(4096).optional(),
 });
 
 function getClientIp(req: NextRequest): string {
@@ -54,88 +73,99 @@ export async function POST(req: NextRequest) {
 
     const parsed = bodySchema.safeParse(raw);
     if (!parsed.success) {
-        // Honeypot / render-timestamp violations land here too via schema, but
-        // we keep the client message generic.
         return NextResponse.json(
             { ok: false, message: "Please check the form and try again." },
             { status: 400 }
         );
     }
 
-    const { name, email, business, need, website, renderTimestamp } = parsed.data;
+    const { name, email, business, need, website, renderTimestamp, turnstileToken } = parsed.data;
 
-    // Honeypot filled → silently accept without doing anything.
-    if (website && website.length > 0) {
-        return NextResponse.json(GENERIC_SUCCESS);
-    }
+    // Silent rejections: generic success, no unlock, no enumeration signal.
+    if (website && website.length > 0) return NextResponse.json(GENERIC_SUCCESS);
+    if (Date.now() - renderTimestamp < MIN_FORM_FILL_MS) return NextResponse.json(GENERIC_SUCCESS);
+    if (isDisposableEmail(email)) return NextResponse.json(GENERIC_SUCCESS);
 
-    // Submitted too fast to be a human.
-    if (Date.now() - renderTimestamp < MIN_FORM_FILL_MS) {
-        return NextResponse.json(GENERIC_SUCCESS);
-    }
-
-    // Disposable email domains → generic success (no enumeration signal).
-    if (isDisposableEmail(email)) {
-        return NextResponse.json(GENERIC_SUCCESS);
+    // Link-spam heuristic: actionable rejection so a legit person can fix it.
+    if (looksLikeLinkSpam(name, business, need)) {
+        return NextResponse.json(
+            { ok: false, message: "Please remove links from your message and try again." },
+            { status: 422 }
+        );
     }
 
     const secret = process.env.BOOKING_TOKEN_SECRET;
     const ipSalt = process.env.IP_HASH_SALT;
-    const siteUrl = process.env.SITE_URL;
-    if (!secret || !ipSalt || !siteUrl) {
-        // Server console only; client gets a generic 500.
-        console.error(
-            "[api/book/request] Missing one of BOOKING_TOKEN_SECRET / IP_HASH_SALT / SITE_URL."
-        );
+    if (!secret || !ipSalt) {
+        console.error("[api/book/request] Missing BOOKING_TOKEN_SECRET / IP_HASH_SALT.");
         return NextResponse.json(
             { ok: false, message: "Something went wrong. Please try again later." },
             { status: 500 }
         );
     }
 
-    const ipHash = hashIp(getClientIp(req), ipSalt);
+    const ip = getClientIp(req);
+    const ipHash = hashIp(ip, ipSalt);
+
+    // Turnstile: enforced when TURNSTILE_SECRET_KEY is set (production);
+    // skipped with a server log when absent (local/dev).
+    const turnstile = await verifyTurnstile(turnstileToken, ip);
+    if (!turnstile.ok) {
+        return NextResponse.json(
+            { ok: false, message: "Verification failed. Please refresh the page and try again." },
+            { status: 400 }
+        );
+    }
 
     try {
-        // Rate limiting.
-        const [emailCount, ipCount] = await Promise.all([
+        const [emailCount, ipCount, unlockCount] = await Promise.all([
             countRecentByEmail(email),
             countRecentByIpHash(ipHash),
+            countRecentUnlocksByIpHash(ipHash),
         ]);
-        if (emailCount >= MAX_PER_EMAIL_24H || ipCount >= MAX_PER_IP_24H) {
-            // Do not reveal which limit was hit.
+        if (
+            emailCount >= MAX_PER_EMAIL_24H ||
+            ipCount >= MAX_PER_IP_24H ||
+            unlockCount >= MAX_UNLOCKS_PER_IP_24H
+        ) {
             return NextResponse.json(GENERIC_SUCCESS);
         }
 
-        // Dedupe.
-        const dedupe = await getDedupeStatus(email);
-        if (dedupe.kind === "pending") {
-            // Outstanding link already exists — don't resend.
-            return NextResponse.json(GENERIC_SUCCESS);
-        }
-        if (dedupe.kind === "completed") {
-            // Already confirmed/booked — generic response.
-            return NextResponse.json(GENERIC_SUCCESS);
-        }
-
-        // Create row + token.
-        const token = generateToken();
-        const tokenHash = hashToken(token);
-        const tokenExpiresAt = new Date(Date.now() + TOKEN_TTL_MS);
-
-        await createBookingRequest({
+        // Born confirmed: the unlock is issued in this same session.
+        const requestId = await createBookingRequest({
             email,
             name,
             business: business || null,
             need,
             ipHash,
-            tokenHash,
-            tokenExpiresAt,
+            tokenHash: null,
+            tokenExpiresAt: null,
+            confirmedAt: new Date(),
         });
 
-        const confirmUrl = `${siteUrl.replace(/\/$/, "")}/api/book/confirm?token=${token}`;
-        await sendConfirmationEmail({ to: email, name, confirmUrl });
+        const ticket = signTicket(requestId, secret);
+        const unlockUrl = `/book/confirmed?ticket=${encodeURIComponent(ticket)}`;
 
-        return NextResponse.json(GENERIC_SUCCESS);
+        // Informational emails; failures never block the unlock. Peyi is
+        // notified once per email per day so repeat submissions can't flood
+        // the inbox even inside the rate limits.
+        const notifyTo = process.env.BOOKING_NOTIFY_EMAIL || process.env.GRANTS_NOTIFY_EMAIL;
+        const sends: Promise<void>[] = [sendBookingReceivedCopy({ to: email, name })];
+        if (notifyTo && emailCount === 0) {
+            sends.push(
+                sendBookingNotification({ to: notifyTo, name, email, business: business || null, need })
+            );
+        }
+        const results = await Promise.allSettled(sends);
+        for (const r of results) {
+            if (r.status === "rejected") console.error("[api/book/request] Email failed:", r.reason);
+        }
+
+        return NextResponse.json({
+            ok: true,
+            message: "You're in — open the booking calendar to pick a time.",
+            unlockUrl,
+        });
     } catch (err) {
         console.error("[api/book/request] Unexpected error:", err);
         return NextResponse.json(

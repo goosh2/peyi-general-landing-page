@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { verifyTicket } from "@/lib/booking";
 
 export const metadata: Metadata = {
-    title: "You're verified | Peyi Solutions",
+    title: "Book your AI audit | Peyi Solutions",
     robots: {
         index: false,
         follow: false,
@@ -47,15 +47,15 @@ export default async function ConfirmedPage({ searchParams }: ConfirmedPageProps
                     <div className="max-w-xl mx-auto">
                         <div className="glass-card rounded-2xl p-8 sm:p-10 text-center">
                             <h1 className="text-3xl sm:text-4xl font-heading font-bold text-ink mb-4">
-                                You&apos;re <span className="gradient-text">verified</span>
+                                You&apos;re <span className="gradient-text">in</span>
                             </h1>
                             <p className="text-muted-foreground leading-relaxed mb-8">
-                                Thanks for confirming your email. You&apos;re all set to book your
-                                AI audit. Pick a time that works for you.
+                                You&apos;re all set to book your AI audit. Pick a time that
+                                works for you.
                             </p>
                             <Button asChild variant="hero" size="lg" className="w-full sm:w-auto">
                                 <Link href={calUrl} target="_blank" rel="noopener noreferrer">
-                                    Book my AI audit
+                                    Open the booking calendar
                                 </Link>
                             </Button>
                         </div>

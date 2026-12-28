@@ -11,7 +11,8 @@ const SOLUTIONS = [
     { href: "/ai-customer-service-small-business", label: "AI Customer Service", note: "Answers and bookings, 24/7" },
     { href: "/voice-ai-agent", label: "Voice AI Receptionist", note: "Every call picked up" },
     { href: "/ai-marketing-automation-small-business", label: "Marketing Automation", note: "Content that keeps going" },
-    { href: "/ai-operations-automation", label: "Operations Automation", note: "Invoices, scheduling, admin" }
+    { href: "/ai-operations-automation", label: "Operations Automation", note: "Invoices, scheduling, admin" },
+    { href: "/agent-ready-audit", label: "Agent-Ready Audit", note: "Can agents book with you?" }
 ];
 
 const LINKS = [

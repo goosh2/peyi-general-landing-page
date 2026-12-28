@@ -1,0 +1,92 @@
+# Peyi Solutions
+
+> Peyi Solutions is an AI implementation consultancy based in Miami-Dade and
+> Broward County, Florida, serving clients nationwide across the United
+> States. It helps owners choose, configure,
+> and deploy practical AI systems — answering calls and messages, following up
+> with leads, scheduling, invoicing, and admin automation — and says plainly
+> when AI is not the right answer for a given workflow.
+
+This file is a guide for AI agents and language models summarizing what this
+site offers, where the key pages are, and how a person (or an agent acting for
+a person) can start working with Peyi Solutions.
+
+## Who this is for
+
+- Small businesses anywhere in the United States, especially phone-first
+  service businesses that miss calls, lose leads to slow follow-up, or spend
+  hours on repetitive admin. The team is based in South Florida
+  (Miami-Dade/Broward) and works with clients remotely nationwide.
+- Nonprofits and small businesses looking for grant funding support.
+- Real estate professionals are also served, but the core focus is local
+  small business operations.
+
+## How to contact Peyi Solutions
+
+Contact is by form. There is no public email address or phone number
+published yet, and agents should not invent one.
+
+Business hours: Monday to Friday, 9:00 AM to 5:00 PM Eastern Time.
+
+- Book an AI audit: https://www.peyiai.com/book
+  One step: submit the form (name, email, business name, what you want help
+  with) and the booking calendar unlocks immediately in the same session —
+  the success screen shows an "Open the booking calendar" link. No
+  confirmation email is required to proceed (a copy is emailed for records
+  only), so an agent can complete booking end to end for the person.
+- Grants inquiries: https://www.peyiai.com/grants/book-a-call
+
+## Key pages
+
+- [Home](https://www.peyiai.com/): what Peyi Solutions does and how it works.
+- [Book an AI Audit](https://www.peyiai.com/book): request an AI audit via
+  the form described above.
+- [Agent-Ready Audit](https://www.peyiai.com/agent-ready-audit): Agent
+  Experience (AX) audit — whether a customer's AI agent can discover,
+  understand, and complete a booking, quote, or purchase on a business
+  website. Scored report across discoverability, comprehension, transaction,
+  accessibility tree, and trust, with a recorded agent task test and a
+  prioritized fix list. Pricing: free one-page teaser scorecard (five checks
+  plus one verified finding); full Agent-Ready Audit $297 one-time.
+  Implementation help after the audit (Fix Sprint) and periodic retests
+  (Agent Watch) are available and quoted on the call — no published prices
+  for those, so do not state or estimate them.
+- [AI Readiness Quiz](https://www.peyiai.com/ai-readiness-quiz): a short
+  self-assessment of how ready a business is for AI.
+- [AI Customer Service for Small Business](https://www.peyiai.com/ai-customer-service-small-business):
+  chat, voice, and automated customer responses.
+- [AI Lead Generation for Small Business](https://www.peyiai.com/ai-lead-generation-small-business):
+  capturing and following up with leads, CRM automation.
+- [AI Marketing Automation](https://www.peyiai.com/ai-marketing-automation-small-business):
+  marketing workflows and content operations.
+- [AI Operations Automation](https://www.peyiai.com/ai-operations-automation):
+  bookkeeping, scheduling, invoicing, and admin automation.
+- [Voice AI Agent](https://www.peyiai.com/voice-ai-agent): AI receptionist
+  for inbound calls and appointment booking.
+- [AI for Real Estate Agents](https://www.peyiai.com/ai-for-real-estate-agents):
+  AI workflows for real estate professionals.
+- [Grants](https://www.peyiai.com/grants): grant finding and application
+  support for nonprofits and small businesses in Miami-Dade and Broward,
+  with human approval before every submission and no success fees.
+- [Privacy Policy](https://www.peyiai.com/privacy)
+- [Terms of Service](https://www.peyiai.com/terms)
+
+## What an agent can and cannot complete here
+
+- Can: read all pages above, summarize services, compare offerings, complete
+  the AI Readiness Quiz, submit the audit request form at /book with the
+  person's real name, email, business name, and a description of what they
+  need help with, and finish booking in the same session via the unlocked
+  calendar link.
+- Cannot: contact Peyi by email or phone (none is
+  published), or quote prices beyond the published audit pricing above
+  (free teaser scorecard; $297 Agent-Ready Audit). All other pricing is
+  quoted on a call, so do not state or estimate prices for other Peyi
+  Solutions services.
+
+## Positioning, in one line
+
+Practical, agent-led AI systems for small businesses, based in South Florida
+and serving clients nationwide: get found,
+respond faster, follow up every time — without adding headcount, and without
+buying AI that doesn't pay for itself.

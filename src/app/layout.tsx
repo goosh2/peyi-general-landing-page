@@ -70,7 +70,43 @@ export default function RootLayout({
               "name": "Peyi Solutions",
               "url": "https://www.peyiai.com",
               "description": "AI implementation partner helping small businesses and real estate professionals choose, configure, and deploy AI tools for automation, lead generation, and growth.",
-              "areaServed": "United States",
+              // Based in Miami-Dade/Broward, serving clients nationwide
+              // (owner-confirmed Dec 28, 2026). No street address, phone,
+              // or public email is published yet — contact is form-first
+              // via /book. TODO: once the owner-approved public email alias
+              // exists in Google Workspace and is verified receiving mail,
+              // add an "email" field here and in llms.txt (one line each).
+              // Never publish a personal email, home address, or phone.
+              "areaServed": [
+                { "@type": "Country", "name": "United States" },
+                { "@type": "AdministrativeArea", "name": "Miami-Dade County, Florida" },
+                { "@type": "AdministrativeArea", "name": "Broward County, Florida" }
+              ],
+              "openingHoursSpecification": {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+                "opens": "09:00",
+                "closes": "17:00"
+              },
+              "contactPoint": {
+                "@type": "ContactPoint",
+                "contactType": "sales",
+                "url": "https://www.peyiai.com/book"
+              },
+              "hasOfferCatalog": {
+                "@type": "OfferCatalog",
+                "name": "Peyi Solutions services",
+                "itemListElement": [
+                  { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Audit", "url": "https://www.peyiai.com/book" } },
+                  { "@type": "Offer", "price": "297", "priceCurrency": "USD", "itemOffered": { "@type": "Service", "name": "Agent-Ready Audit", "url": "https://www.peyiai.com/agent-ready-audit" } },
+                  { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Customer Service for Small Business", "url": "https://www.peyiai.com/ai-customer-service-small-business" } },
+                  { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Lead Generation and CRM Automation", "url": "https://www.peyiai.com/ai-lead-generation-small-business" } },
+                  { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Marketing Automation", "url": "https://www.peyiai.com/ai-marketing-automation-small-business" } },
+                  { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Operations Automation", "url": "https://www.peyiai.com/ai-operations-automation" } },
+                  { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Voice AI Receptionist", "url": "https://www.peyiai.com/voice-ai-agent" } },
+                  { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Grants Support for Nonprofits and Small Businesses", "url": "https://www.peyiai.com/grants" } }
+                ]
+              },
               "knowsAbout": ["Artificial Intelligence", "Business Automation", "CRM Implementation", "AI for Real Estate", "AI for Small Business", "Marketing Automation", "Lead Generation", "GoHighLevel", "Voice AI"],
               "sameAs": [
                 "https://www.facebook.com/people/Peyi-Solutions/61578259621787/",

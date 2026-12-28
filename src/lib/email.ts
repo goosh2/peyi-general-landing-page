@@ -178,3 +178,43 @@ export async function sendGrantsInquiryNotification(args: GrantsInquiryEmailArgs
         throw new Error("Failed to send inquiry notification.");
     }
 }
+
+export interface BookingNotificationArgs {
+    to: string;
+    name: string;
+    email: string;
+    business: string | null;
+    need: string;
+}
+
+/** Notify Peyi of a new one-session booking request. Reply-to is the requester. */
+export async function sendBookingNotification(args: BookingNotificationArgs): Promise<void> {
+    const resend = getResend();
+    const rows: [string, string | null][] = [
+        ["Name", args.name], ["Email", args.email],
+        ["Business", args.business], ["Needs help with", args.need],
+    ];
+    const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#06201C;font-size:15px;line-height:1.5">
+<h2 style="margin:0 0 12px;font-size:18px">New AI audit request (booking calendar unlocked in-session)</h2>
+<table cellpadding="6" style="border-collapse:collapse">${rows.filter(([, v]) => v).map(([k, v]) => `<tr><td style="color:#7A736A;vertical-align:top;white-space:nowrap">${k}</td><td>${escapeHtml(String(v)).replace(/\n/g, "<br>")}</td></tr>`).join("")}</table></div>`;
+    const { error } = await resend.emails.send({
+        from: FROM_ADDRESS, to: args.to, replyTo: args.email,
+        subject: `AI audit request: ${args.business || args.name}`, html,
+    });
+    if (error) { console.error("[email] Resend send error:", error); throw new Error("Failed to send booking notification."); }
+}
+
+/** Confirmation copy to the requester. Informational only — never gates booking. */
+export async function sendBookingReceivedCopy(args: { to: string; name: string | null }): Promise<void> {
+    const resend = getResend();
+    const greeting = args.name ? `Hi ${escapeHtml(args.name)},` : "Hi there,";
+    const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#06201C;font-size:15px;line-height:1.6">
+<p>${greeting}</p>
+<p>Thanks for requesting an AI audit with Peyi Solutions. Your booking calendar was unlocked in the same session when you submitted the form — if you didn't finish picking a time, just submit the form again at peyiai.com/book and you'll get instant access.</p>
+<p style="color:#6E685F;font-size:13px">If you didn't request this, you can safely ignore this email.</p></div>`;
+    const { error } = await resend.emails.send({
+        from: FROM_ADDRESS, to: args.to,
+        subject: "We received your AI audit request", html,
+    });
+    if (error) { console.error("[email] Resend send error:", error); throw new Error("Failed to send booking copy."); }
+}

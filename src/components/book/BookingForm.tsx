@@ -11,9 +11,34 @@ export function BookingForm() {
     const [email, setEmail] = useState("");
     const [business, setBusiness] = useState("");
     const [need, setNeed] = useState("");
-    const [website, setWebsite] = useState(""); // honeypot
     const [status, setStatus] = useState<Status>("idle");
     const [errorMessage, setErrorMessage] = useState("");
+    const [unlockUrl, setUnlockUrl] = useState<string | null>(null);
+    const [turnstileToken, setTurnstileToken] = useState<string | undefined>(undefined);
+    const turnstileRef = useRef<HTMLDivElement>(null);
+
+    // Cloudflare Turnstile (managed/invisible): only rendered when a site
+    // key is configured, so local/dev works without keys and legitimate
+    // agents never face a puzzle.
+    const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    useEffect(() => {
+        if (!turnstileSiteKey || !turnstileRef.current) return;
+        const render = () => {
+            const w = window as unknown as { turnstile?: { render: (el: HTMLElement, opts: object) => void } };
+            if (w.turnstile && turnstileRef.current) {
+                w.turnstile.render(turnstileRef.current, {
+                    sitekey: turnstileSiteKey,
+                    callback: (token: string) => setTurnstileToken(token),
+                });
+            }
+        };
+        if ((window as unknown as { turnstile?: unknown }).turnstile) { render(); return; }
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.onload = render;
+        document.head.appendChild(script);
+    }, [turnstileSiteKey]);
 
     // Timestamp captured when the form first renders, used server-side to
     // reject submissions that arrive implausibly fast.
@@ -43,18 +68,27 @@ export function BookingForm() {
                     email: email.trim(),
                     business: business.trim(),
                     need: need.trim(),
-                    website,
+                    // No honeypot field: a hidden "Website" input traps
+                    // legitimate AI agents filling the form for a person.
+                    // Spam defense is server-side (rate limits, disposable
+                    // email block, minimum fill time). Field kept empty for
+                    // API compatibility.
+                    website: "",
                     renderTimestamp: renderedAt.current,
+                    turnstileToken,
                 }),
             });
 
+            const data = (await res.json().catch(() => null)) as
+                | { message?: string; unlockUrl?: string }
+                | null;
             if (!res.ok) {
-                const data = (await res.json().catch(() => null)) as { message?: string } | null;
                 setStatus("error");
                 setErrorMessage(data?.message || "Something went wrong. Please try again.");
                 return;
             }
 
+            setUnlockUrl(data?.unlockUrl ?? null);
             setStatus("success");
         } catch {
             setStatus("error");
@@ -64,13 +98,25 @@ export function BookingForm() {
 
     if (status === "success") {
         return (
-            <div className="glass-card rounded-2xl p-8 text-center">
-                <h2 className="text-2xl font-heading font-bold text-ink mb-3">Check your inbox</h2>
-                <p className="text-muted-foreground leading-relaxed">
-                    If everything checks out, we&apos;ve sent a confirmation link to{" "}
-                    <span className="text-ink">{email.trim()}</span>. Click it to unlock your
-                    booking page. The link is single-use and expires in 24 hours.
-                </p>
+            <div className="glass-card rounded-2xl p-8 text-center" role="status">
+                <h2 className="text-2xl font-heading font-bold text-ink mb-3">You&apos;re in</h2>
+                {unlockUrl ? (
+                    <>
+                        <p className="text-muted-foreground leading-relaxed mb-6">
+                            Your booking calendar is unlocked right now — no confirmation email
+                            needed. Pick a time that works for you. A copy of your request was
+                            emailed to <span className="text-ink">{email.trim()}</span> for your
+                            records.
+                        </p>
+                        <Button asChild variant="hero" size="lg" className="w-full sm:w-auto">
+                            <a href={unlockUrl}>Open the booking calendar</a>
+                        </Button>
+                    </>
+                ) : (
+                    <p className="text-muted-foreground leading-relaxed">
+                        Thanks — your request was received. We&apos;ll be in touch by email.
+                    </p>
+                )}
             </div>
         );
     }
@@ -82,7 +128,17 @@ export function BookingForm() {
     );
 
     return (
-        <form onSubmit={handleSubmit} className="glass-card rounded-2xl p-6 sm:p-8 space-y-5" noValidate>
+        <form
+            onSubmit={handleSubmit}
+            className="glass-card rounded-2xl p-6 sm:p-8 space-y-5"
+            noValidate
+            aria-describedby="book-form-steps"
+        >
+            <p id="book-form-steps" className="text-sm text-muted-foreground leading-relaxed">
+                One step: tell us about your business below and submit — you&apos;ll get
+                instant access to the booking calendar in this same session. No confirmation
+                email to wait for.
+            </p>
             <div className="space-y-2">
                 <label htmlFor="book-name" className="block text-sm font-medium text-ink">
                     Name
@@ -150,34 +206,13 @@ export function BookingForm() {
                 />
             </div>
 
-            {/* Honeypot: visually hidden, must stay empty. Real users never see it. */}
-            <div
-                aria-hidden="true"
-                style={{
-                    position: "absolute",
-                    left: "-9999px",
-                    width: "1px",
-                    height: "1px",
-                    overflow: "hidden",
-                }}
-            >
-                <label htmlFor="website">Website</label>
-                <input
-                    id="website"
-                    name="website"
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                />
-            </div>
-
             {status === "error" && errorMessage && (
-                <p className="text-sm text-red-400" role="alert">
+                <p id="book-form-error" className="text-sm text-red-400" role="alert">
                     {errorMessage}
                 </p>
             )}
+
+            {turnstileSiteKey && <div ref={turnstileRef} aria-hidden="true" />}
 
             <Button
                 type="submit"
@@ -186,11 +221,12 @@ export function BookingForm() {
                 className="w-full"
                 disabled={status === "submitting"}
             >
-                {status === "submitting" ? "Sending…" : "Request my AI audit"}
+                {status === "submitting" ? "Sending…" : "Submit and get instant access to the booking calendar"}
             </Button>
 
             <p className="text-xs text-muted-foreground text-center">
-                We&apos;ll email you a single-use link to confirm and book. No spam.
+                This form is how to reach us — no public email or phone. Submitting unlocks
+                the booking calendar immediately. No spam.
             </p>
         </form>
     );

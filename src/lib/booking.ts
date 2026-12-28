@@ -18,6 +18,11 @@ export const TICKET_TTL_MS = 10 * 60 * 1000; // 10 minutes
 export const RATE_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
 export const MAX_PER_EMAIL_24H = 3;
 export const MAX_PER_IP_24H = 10;
+// Successful one-session unlocks per IP are capped lower than requests:
+// the calendar link is the valuable output, and 5 unlocks/day from one IP
+// is far beyond any legitimate household/office need while bounding abuse
+// if other layers are bypassed.
+export const MAX_UNLOCKS_PER_IP_24H = 5;
 export const MIN_FORM_FILL_MS = 3_000; // reject submissions faster than 3s
 
 /* ------------------------------------------------------------------ */
@@ -170,6 +175,53 @@ export function isDisposableEmail(email: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
+/* Content heuristics + Turnstile                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Conservative link-spam heuristic for free-text fields. Legitimate business
+ * descriptions occasionally include one website; more than two URLs, BBCode
+ * link markup, or a URL paired with classic spam vocabulary is rejected.
+ */
+export function looksLikeLinkSpam(...texts: string[]): boolean {
+    const joined = texts.join("\n");
+    const urls = joined.match(/https?:\/\/|www\./gi) ?? [];
+    if (urls.length > 2) return true;
+    if (/\[url[=\]]/i.test(joined)) return true;
+    if (urls.length >= 1 && /\b(backlinks?|casino|viagra|crypto\s*(loan|investment)|buy\s+followers|seo\s+services?|guest\s+post)\b/i.test(joined)) return true;
+    return false;
+}
+
+/**
+ * Verify a Cloudflare Turnstile token server-side. Env-gated: when
+ * TURNSTILE_SECRET_KEY is unset (local/dev, or before sir creates the free
+ * widget), verification is skipped and logged — production must set both
+ * keys in Vercel before deploy. Managed/invisible mode means legitimate
+ * agents are not stuck solving puzzles.
+ */
+export async function verifyTurnstile(token: string | undefined, ip: string): Promise<{ ok: boolean; skipped: boolean }> {
+    const secret = process.env.TURNSTILE_SECRET_KEY;
+    if (!secret) {
+        console.warn("[turnstile] TURNSTILE_SECRET_KEY unset — skipping verification.");
+        return { ok: true, skipped: true };
+    }
+    if (!token) return { ok: false, skipped: false };
+    try {
+        const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ secret, response: token, remoteip: ip }),
+            signal: AbortSignal.timeout(5000),
+        });
+        const data = (await res.json()) as { success?: boolean };
+        return { ok: data.success === true, skipped: false };
+    } catch (err) {
+        console.error("[turnstile] verification request failed:", err);
+        return { ok: false, skipped: false };
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* Supabase-backed helpers                                             */
 /* ------------------------------------------------------------------ */
 
@@ -212,6 +264,19 @@ export async function countRecentByIpHash(ipHash: string): Promise<number> {
     if (error) {
         throw error;
     }
+    return count ?? 0;
+}
+
+/** Count successful unlocks (confirmed rows) for a hashed IP in the window. */
+export async function countRecentUnlocksByIpHash(ipHash: string): Promise<number> {
+    const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
+    const { count, error } = await getSupabaseAdmin()
+        .from(TABLE)
+        .select("id", { count: "exact", head: true })
+        .eq("ip_hash", ipHash)
+        .not("confirmed_at", "is", null)
+        .gte("created_at", since);
+    if (error) throw error;
     return count ?? 0;
 }
 
@@ -260,8 +325,10 @@ export interface CreateBookingInput {
     business: string | null;
     need: string | null;
     ipHash: string | null;
-    tokenHash: string;
-    tokenExpiresAt: Date;
+    tokenHash: string | null;
+    tokenExpiresAt: Date | null;
+    /** Set for one-session unlocks: row is born confirmed, no emailed link. */
+    confirmedAt?: Date | null;
 }
 
 /** Insert a new booking request row. Returns the created row id. */
@@ -275,7 +342,8 @@ export async function createBookingRequest(input: CreateBookingInput): Promise<s
             need: input.need,
             ip_hash: input.ipHash,
             token_hash: input.tokenHash,
-            token_expires_at: input.tokenExpiresAt.toISOString(),
+            token_expires_at: input.tokenExpiresAt ? input.tokenExpiresAt.toISOString() : null,
+            confirmed_at: input.confirmedAt ? input.confirmedAt.toISOString() : null,
         })
         .select("id")
         .single();

@@ -77,7 +77,6 @@ export function GrantsInquiryForm() {
         track: "Not sure yet",
         deadline: "",
         message: "",
-        website: "", // honeypot
     });
     const [readiness, setReadiness] = useState<{ total: number; band: string } | null>(null);
     const [status, setStatus] = useState<Status>("idle");
@@ -132,6 +131,9 @@ export function GrantsInquiryForm() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     ...form,
+                    // No honeypot field (it traps legitimate AI agents);
+                    // server-side rate limits and fill-time checks remain.
+                    website: "",
                     readinessScore: readiness?.total ?? null,
                     readinessBand: readiness?.band ?? null,
                     renderTimestamp: renderedAt.current,
@@ -250,14 +252,6 @@ export function GrantsInquiryForm() {
                     .
                 </p>
             )}
-
-            {/* Honeypot — hidden from people, irresistible to bots */}
-            <div aria-hidden="true" className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden">
-                <label>
-                    Website
-                    <input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} />
-                </label>
-            </div>
 
             {status === "error" && error && (
                 <p role="alert" className="rounded-2xl border-l-4 border-coral-deep bg-coral/[0.07] px-4 py-3 text-[15px] text-coral-deep">

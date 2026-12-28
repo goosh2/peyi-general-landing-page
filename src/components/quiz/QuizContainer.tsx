@@ -112,7 +112,14 @@ export function QuizContainer() {
                     <span>Question {currentStep + 1} of {totalSteps}</span>
                     <span>{Math.round(progress)}% Complete</span>
                 </div>
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                <div
+                    className="h-2 bg-muted rounded-full overflow-hidden"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progress)}
+                    aria-label={`Quiz progress: question ${currentStep + 1} of ${totalSteps}`}
+                >
                     <motion.div
                         className="h-full bg-gradient-to-r from-primary to-secondary"
                         initial={{ width: 0 }}
@@ -133,39 +140,50 @@ export function QuizContainer() {
                     transition={{ type: "spring", bounce: 0, duration: 0.35 }}
                     className="space-y-8"
                 >
-                    <h2 className="font-heading font-bold text-2xl md:text-3xl leading-tight">
-                        {currentQ.text}
-                    </h2>
-
-                    <div className="space-y-3">
-                        {currentQ.options.map((opt, idx) => {
-                            const isSelected = answers[currentStep] === idx;
-                            return (
-                                <button
-                                    key={idx}
-                                    onClick={() => handleSelect(idx)}
-                                    className={cn(
-                                        "w-full text-left p-4 rounded-xl border-2 flex items-center gap-4 group cursor-pointer",
-                                        "transition-[transform,background-color,border-color] duration-200 ease-[var(--ease-spring)]",
-                                        "active:scale-[0.99] active:duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                        isSelected
-                                            ? "border-primary bg-primary/10"
-                                            : "border-border bg-paper hover:border-primary/50 hover:bg-primary/5"
-                                    )}
-                                >
-                                    <div className={cn(
-                                        "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border transition-colors",
-                                        isSelected ? "bg-primary text-white border-primary" : "border-gold/50 text-muted-foreground group-hover:border-primary/50"
-                                    )}>
-                                        {String.fromCharCode(65 + idx)}
-                                    </div>
-                                    <span className={cn("font-medium", isSelected ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
-                                        {opt}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
+                    {/* Real form semantics: fieldset/legend + radio inputs, so
+                        keyboard users, screen readers, and AI agents all see
+                        the same question with selectable options. */}
+                    <fieldset>
+                        <legend className="font-heading font-bold text-2xl md:text-3xl leading-tight mb-8">
+                            {currentQ.text}
+                        </legend>
+                        <div className="space-y-3">
+                            {currentQ.options.map((opt, idx) => {
+                                const isSelected = answers[currentStep] === idx;
+                                return (
+                                    <label
+                                        key={idx}
+                                        className={cn(
+                                            "w-full text-left p-4 rounded-xl border-2 flex items-center gap-4 group cursor-pointer",
+                                            "transition-[transform,background-color,border-color] duration-200 ease-[var(--ease-spring)]",
+                                            "active:scale-[0.99] active:duration-100 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                                            isSelected
+                                                ? "border-primary bg-primary/10"
+                                                : "border-border bg-paper hover:border-primary/50 hover:bg-primary/5"
+                                        )}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name={`quiz-question-${currentQ.id}`}
+                                            value={opt}
+                                            checked={isSelected}
+                                            onChange={() => handleSelect(idx)}
+                                            className="sr-only"
+                                        />
+                                        <span aria-hidden="true" className={cn(
+                                            "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border transition-colors shrink-0",
+                                            isSelected ? "bg-primary text-white border-primary" : "border-gold/50 text-muted-foreground group-hover:border-primary/50"
+                                        )}>
+                                            {String.fromCharCode(65 + idx)}
+                                        </span>
+                                        <span className={cn("font-medium", isSelected ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
+                                            {opt}
+                                        </span>
+                                    </label>
+                                );
+                            })}
+                        </div>
+                    </fieldset>
                 </motion.div>
             </AnimatePresence>
 
