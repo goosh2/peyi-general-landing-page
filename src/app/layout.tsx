@@ -71,12 +71,10 @@ export default function RootLayout({
               "url": "https://www.peyiai.com",
               "description": "AI implementation partner helping small businesses and real estate professionals choose, configure, and deploy AI tools for automation, lead generation, and growth.",
               // Based in Miami-Dade/Broward, serving clients nationwide
-              // (owner-confirmed Dec 28, 2026). No street address, phone,
-              // or public email is published yet — contact is form-first
-              // via /book. TODO: once the owner-approved public email alias
-              // exists in Google Workspace and is verified receiving mail,
-              // add an "email" field here and in llms.txt (one line each).
-              // Never publish a personal email, home address, or phone.
+              // (owner-confirmed Dec 28, 2026). Public contact email is
+              // hello@peyisolutions.com (verified receiving Dec 28, 2026)
+              // plus the /book form. Never publish a personal email, home
+              // address, or phone.
               "areaServed": [
                 { "@type": "Country", "name": "United States" },
                 { "@type": "AdministrativeArea", "name": "Miami-Dade County, Florida" },
@@ -91,6 +89,7 @@ export default function RootLayout({
               "contactPoint": {
                 "@type": "ContactPoint",
                 "contactType": "sales",
+                "email": "hello@peyisolutions.com",
                 "url": "https://www.peyiai.com/book"
               },
               "hasOfferCatalog": {

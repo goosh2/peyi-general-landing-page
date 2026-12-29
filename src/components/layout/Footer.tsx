@@ -34,6 +34,7 @@ const columns = [
             { href: "/#why-us", label: "Why Peyi Solutions" },
             { href: "/ai-readiness-quiz", label: "AI Readiness Quiz" },
             { href: "/book", label: "Contact / Book an AI Audit" },
+            { href: "mailto:hello@peyisolutions.com", label: "hello@peyisolutions.com" },
             { href: "/privacy", label: "Privacy Policy" },
             { href: "/terms", label: "Terms of Service" }
         ]
@@ -115,7 +116,15 @@ export function Footer({ hideCta = false }: { hideCta?: boolean }) {
                             An AI implementation partner for small businesses and real estate professionals,
                             based in Miami-Dade and Broward and serving clients nationwide. We help you choose
                             the right tools, automate the busywork,
-                            and train your team. Contact is by form — book an AI audit to reach us.
+                            and train your team. Book an AI audit or email us to reach us.
+                        </p>
+                        <p className="mb-6">
+                            <a
+                                href="mailto:hello@peyisolutions.com"
+                                className="text-[15px] text-[#F3E9DA]/80 underline decoration-gold/50 underline-offset-4 hover:text-[#FBF3E6] transition-colors"
+                            >
+                                hello@peyisolutions.com
+                            </a>
                         </p>
                         <div className="flex gap-2">
                             {socials.map(({ href, label, icon: Icon }) => (
