@@ -97,7 +97,7 @@ export default function RootLayout({
                 "name": "Peyi Solutions services",
                 "itemListElement": [
                   { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Audit", "url": "https://www.peyiai.com/book" } },
-                  { "@type": "Offer", "price": "297", "priceCurrency": "USD", "itemOffered": { "@type": "Service", "name": "Agent-Ready Audit", "url": "https://www.peyiai.com/agent-ready-audit" } },
+                  { "@type": "Offer", "price": "297", "priceCurrency": "USD", "description": "Free for the first 10 businesses at launch, then $297 one-time.", "itemOffered": { "@type": "Service", "name": "Agent-Ready Audit", "url": "https://www.peyiai.com/agent-ready-audit" } },
                   { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Customer Service for Small Business", "url": "https://www.peyiai.com/ai-customer-service-small-business" } },
                   { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Lead Generation and CRM Automation", "url": "https://www.peyiai.com/ai-lead-generation-small-business" } },
                   { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI Marketing Automation", "url": "https://www.peyiai.com/ai-marketing-automation-small-business" } },
